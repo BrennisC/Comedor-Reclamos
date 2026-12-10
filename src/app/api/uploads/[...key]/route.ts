@@ -33,8 +33,12 @@ export async function GET(
   }
 
   const targetPath = evidenceLocalPath(key);
-  if (fs.existsSync(targetPath)) {
-    return webpResponse(fs.readFileSync(targetPath));
+  try {
+    if (fs.existsSync(targetPath)) {
+      return webpResponse(fs.readFileSync(targetPath));
+    }
+  } catch (error) {
+    console.error('Local evidence read failed:', error);
   }
 
   try {

@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import path from 'node:path';
 
 export type MealPeriod = 'desayuno' | 'almuerzo' | 'cena';
@@ -47,7 +46,6 @@ export const DAILY_LIMIT = 3;
 
 export const DATA_DIR = path.resolve(process.cwd(), 'data');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 export const VALID_MEAL_PERIODS = new Set<string>(['desayuno', 'almuerzo', 'cena']);
 export const VALID_CATEGORIES = new Set<string>([

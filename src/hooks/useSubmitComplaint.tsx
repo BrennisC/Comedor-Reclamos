@@ -45,7 +45,7 @@ export function useSubmitComplaint({
         }),
       });
 
-      const payload = (await res.json()) as {
+      const payload = (await res.json().catch(() => ({}))) as {
         error?: string;
         complaint?: ComplaintRecord;
         quota?: QuotaStatus;
@@ -53,7 +53,10 @@ export function useSubmitComplaint({
 
       if (!res.ok || !payload.complaint || !payload.quota) {
         throw new ApiError(
-          payload.error || "No se pudo registrar el reclamo.",
+          payload.error ||
+            (res.status >= 500
+              ? "El servidor no pudo procesar el reclamo. Intenta nuevamente en unos minutos."
+              : "No se pudo registrar el reclamo."),
           res.status,
         );
       }

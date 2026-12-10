@@ -1,7 +1,7 @@
-import { revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractAdminFromRequest } from '@/api/lib/auth';
 import { prisma } from '@/api/lib/db';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 import { VALID_PRIORITIES, VALID_STATUSES } from '@/api/types';
 
 export async function PATCH(req: NextRequest) {
@@ -59,10 +59,9 @@ export async function PATCH(req: NextRequest) {
       data,
     });
 
-    revalidateTag('complaints', { expire: 0 });
-
     return NextResponse.json({ updatedCount: updated.count });
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error bulk updating complaints:', error);
     return NextResponse.json(
       { error: 'No se pudieron actualizar los reclamos seleccionados.' },

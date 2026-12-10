@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractAdminFromRequest } from '@/api/lib/auth';
 import { prisma } from '@/api/lib/db';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 
 export async function GET(req: NextRequest) {
   const session = await extractAdminFromRequest(req);
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error listing admin sessions:', error);
     return NextResponse.json(
       { error: 'No se pudieron cargar las sesiones administrativas.' },

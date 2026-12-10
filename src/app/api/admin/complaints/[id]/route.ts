@@ -1,7 +1,7 @@
-import { revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractAdminFromRequest } from '@/api/lib/auth';
 import { prisma } from '@/api/lib/db';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 import { mapPrismaComplaint, toPublicComplaint } from '@/api/services/complaints';
 import { VALID_PRIORITIES, VALID_STATUSES } from '@/api/types';
 
@@ -56,10 +56,9 @@ export async function PATCH(
       },
     });
 
-    revalidateTag('complaints', { expire: 0 });
-
     return NextResponse.json({ complaint: toPublicComplaint(mapPrismaComplaint(updated)) });
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error updating complaint workflow:', error);
     return NextResponse.json(
       { error: 'No se pudo guardar la organización del reclamo.' },

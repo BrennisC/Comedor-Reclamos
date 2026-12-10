@@ -1,4 +1,3 @@
-import { cacheLife, cacheTag } from 'next/cache';
 import { prisma } from '../lib/db';
 import {
   DAILY_LIMIT,
@@ -73,10 +72,9 @@ export async function listComplaints(filters: {
   priority?: string;
   q?: string;
 }): Promise<StoredComplaint[]> {
-  'use cache';
-  cacheTag('complaints');
-  cacheLife({ stale: 30, revalidate: 30, expire: 120 });
-
+  // Intentionally uncached: admin data must reflect the latest complaint as
+  // soon as it is submitted. Next's tag revalidation is per-instance, so a
+  // `use cache` entry can keep serving stale rows behind a load balancer.
   const rows = await prisma.complaint.findMany({
     where: {
       ...(filters.date ? { incidentDate: filters.date } : {}),

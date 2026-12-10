@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractAdminFromRequest, hashPassword } from '@/api/lib/auth';
 import { prisma } from '@/api/lib/db';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 
 export async function GET(req: NextRequest) {
   const session = await extractAdminFromRequest(req);
@@ -26,6 +27,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error listing admin users:', error);
     return NextResponse.json(
       { error: 'No se pudieron cargar los administradores.' },
@@ -104,6 +106,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error creating admin user:', error);
     return NextResponse.json(
       { error: 'No se pudo registrar el nuevo administrador.' },

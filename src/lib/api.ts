@@ -117,13 +117,19 @@ export async function loginAdmin(input: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  const data = (await res.json()) as {
+  const data = (await res.json().catch(() => ({}))) as {
     error?: string;
     admin?: AdminUserInfo;
     token?: string;
   };
   if (!res.ok || !data.admin || !data.token) {
-    throw new ApiError(data.error || "Credenciales incorrectas.", res.status);
+    throw new ApiError(
+      data.error ||
+        (res.status >= 500
+          ? "El servidor no pudo verificar tus credenciales. Intenta nuevamente."
+          : "Credenciales incorrectas."),
+      res.status,
+    );
   }
   setAdminToken(data.token);
   return { admin: data.admin, token: data.token };
@@ -175,7 +181,7 @@ export async function createComplaint(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  const payload = (await res.json()) as {
+  const payload = (await res.json().catch(() => ({}))) as {
     error?: string;
     complaint?: ComplaintRecord;
     quota?: QuotaStatus;
@@ -183,7 +189,10 @@ export async function createComplaint(
 
   if (!res.ok || !payload.complaint || !payload.quota) {
     throw new ApiError(
-      payload.error || "No se pudo registrar el reclamo.",
+      payload.error ||
+        (res.status >= 500
+          ? "El servidor no pudo procesar el reclamo. Intenta nuevamente en unos minutos."
+          : "No se pudo registrar el reclamo."),
       res.status,
     );
   }
@@ -213,13 +222,16 @@ export async function updateComplaintWorkflow(params: {
       adminNote: params.adminNote,
     }),
   });
-  const data = (await res.json()) as {
+  const data = (await res.json().catch(() => ({}))) as {
     error?: string;
     complaint?: ComplaintRecord;
   };
   if (!res.ok || !data.complaint) {
     throw new ApiError(
-      data.error || "No se pudo actualizar el reclamo.",
+      data.error ||
+        (res.status >= 500
+          ? "El servidor no pudo guardar los cambios. Intenta nuevamente."
+          : "No se pudo actualizar el reclamo."),
       res.status,
     );
   }
@@ -240,10 +252,16 @@ export async function bulkUpdateComplaints(params: {
     },
     body: JSON.stringify(params),
   });
-  const data = (await res.json()) as { error?: string; updatedCount?: number };
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    updatedCount?: number;
+  };
   if (!res.ok || typeof data.updatedCount !== "number") {
     throw new ApiError(
-      data.error || "No se pudo aplicar la actualización masiva.",
+      data.error ||
+        (res.status >= 500
+          ? "El servidor no pudo aplicar la actualización. Intenta nuevamente."
+          : "No se pudo aplicar la actualización masiva."),
       res.status,
     );
   }

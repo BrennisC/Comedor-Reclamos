@@ -6,6 +6,7 @@ import {
   verifyPassword,
 } from '@/api/lib/auth';
 import { prisma } from '@/api/lib/db';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 
 export async function POST(req: NextRequest) {
   try {
@@ -83,6 +84,7 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error during admin login:', error);
     return NextResponse.json(
       { error: 'Error al validar credenciales de administrador.' },

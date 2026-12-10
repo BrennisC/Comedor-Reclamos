@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractAdminFromRequest } from '@/api/lib/auth';
 import { prisma } from '@/api/lib/db';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 
 export async function DELETE(
   req: NextRequest,
@@ -36,6 +37,7 @@ export async function DELETE(
       revokedCurrent: id === session.sessionId,
     });
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error revoking admin session:', error);
     return NextResponse.json(
       { error: 'No se pudo revocar la sesión administrativa.' },

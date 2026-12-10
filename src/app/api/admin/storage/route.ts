@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractAdminFromRequest } from '@/api/lib/auth';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 import {
   getBucketName,
   isNeonObjectStorageConfigured,
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ configured: true, bucket, images });
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Neon Object Storage list failed:', error);
     return NextResponse.json(
       {

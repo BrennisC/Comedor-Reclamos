@@ -1,13 +1,13 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   extractAdminFromRequest,
   getClientDeviceIp,
   hashDeviceIp,
 } from '@/api/lib/auth';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 import {
   buildSummary,
   insertComplaintWithQuota,
@@ -67,6 +67,7 @@ export async function GET(req: NextRequest) {
       summary: buildSummary(filtered),
     });
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error listing complaints:', error);
     return NextResponse.json(
       { error: 'No se pudieron cargar los reclamos diarios.' },
@@ -163,9 +164,6 @@ export async function POST(req: NextRequest) {
         category,
         id,
       });
-      const localPath = evidenceLocalPath(storageKey);
-      fs.mkdirSync(path.dirname(localPath), { recursive: true });
-      fs.writeFileSync(localPath, webpBuffer);
       imageUrl = evidenceKeyToUrl(storageKey);
       imageFileName =
         typeof body.imageFileName === 'string' && body.imageFileName.trim()
@@ -186,6 +184,17 @@ export async function POST(req: NextRequest) {
         } catch (storageErr) {
           console.error('Neon Object Storage upload failed (kept local WebP):', storageErr);
         }
+      }
+
+      // Local disk is a best-effort fallback. Serverless/container filesystems
+      // are often read-only or ephemeral, so a write failure must never block
+      // saving the complaint.
+      try {
+        const localPath = evidenceLocalPath(storageKey);
+        fs.mkdirSync(path.dirname(localPath), { recursive: true });
+        fs.writeFileSync(localPath, webpBuffer);
+      } catch (writeErr) {
+        console.error('Local evidence write skipped:', writeErr);
       }
     }
 
@@ -214,8 +223,12 @@ export async function POST(req: NextRequest) {
 
     if (result.limitExceeded || !result.saved) {
       if (imageUrl && storageKey) {
-        const uploadedPath = evidenceLocalPath(storageKey);
-        if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
+        try {
+          const uploadedPath = evidenceLocalPath(storageKey);
+          if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
+        } catch (cleanupErr) {
+          console.error('Local evidence cleanup skipped:', cleanupErr);
+        }
       }
       if (storageKey && isNeonObjectStorageConfigured()) {
         void deleteFromNeonObjectStorage(storageKey).catch(() => undefined);
@@ -240,8 +253,6 @@ export async function POST(req: NextRequest) {
       return limitRes;
     }
 
-    revalidateTag('complaints', { expire: 0 });
-
     const remaining = Math.max(0, DAILY_LIMIT - result.usedToday);
     const okRes = NextResponse.json(
       {
@@ -261,6 +272,7 @@ export async function POST(req: NextRequest) {
     okRes.headers.set('X-RateLimit-Remaining', String(remaining));
     return okRes;
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error creating complaint:', error);
     return NextResponse.json(
       { error: 'Ocurrió un error al guardar el reclamo en Neon DB.' },

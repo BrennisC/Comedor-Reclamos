@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractAdminFromRequest } from '@/api/lib/auth';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 import {
   buildSummary,
   listComplaints,
@@ -38,6 +39,7 @@ export async function GET(req: NextRequest) {
       summary: buildSummary(filtered),
     });
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error listing complaints:', error);
     return NextResponse.json(
       { error: 'No se pudieron cargar los reclamos diarios.' },

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
-import { revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractAdminFromRequest } from '@/api/lib/auth';
+import { rethrowFrameworkError } from '@/api/lib/errors';
 import { evidenceKeyFromUrl, evidenceLocalPath } from '@/api/lib/storageKeys';
 import { deleteComplaintById } from '@/api/services/complaints';
 import { deleteFromNeonObjectStorage } from '@/api/services/objectStorage';
@@ -27,17 +27,20 @@ export async function DELETE(
 
     const storageKey = evidenceKeyFromUrl(removed.imageUrl);
     if (storageKey) {
-      const filePath = evidenceLocalPath(storageKey);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
+      try {
+        const filePath = evidenceLocalPath(storageKey);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      } catch (cleanupErr) {
+        console.error('Local evidence cleanup skipped:', cleanupErr);
       }
       await deleteFromNeonObjectStorage(storageKey).catch(() => undefined);
     }
 
-    revalidateTag('complaints', { expire: 0 });
-
     return NextResponse.json({ deleted: true, id: removed.id });
   } catch (error) {
+    rethrowFrameworkError(error);
     console.error('Error deleting complaint:', error);
     return NextResponse.json(
       { error: 'No se pudo eliminar el reclamo.' },
